@@ -1,0 +1,15 @@
+C4Context
+title Context
+Person(organizer, "Ban tổ chức")
+Person(guest, "Khách mời")
+System_Boundary(core, "Nền tảng RSVP/Check-in") {
+  System(system, "Event Platform", "Quản lý khách mời, QR, thiệp, RSVP, check-in")
+}
+System_Ext(msg, "Email/SMS Gateway", "Gửi thiệp mời")
+System_Ext(qrgen, "QR/Token Service", "Sinh mã QR, token")
+System_Ext(obj, "Object Storage/CDN", "Lưu QR/Export")
+Rel(organizer, system, "Quản lý, import CSV, xem dashboard, xuất báo cáo")
+Rel(guest, system, "Xem thiệp, RSVP, nhận QR, check-in")
+Rel(system, msg, "Gửi thiệp, nhận trạng thái gửi")
+Rel(system, qrgen, "Tạo QR/token duy nhất")
+Rel(system, obj, "Lưu QR/Export")

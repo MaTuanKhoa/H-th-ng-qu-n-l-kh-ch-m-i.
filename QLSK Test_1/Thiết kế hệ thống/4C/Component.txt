@@ -1,0 +1,21 @@
+C4Component
+title Components (API Service)
+Container_Boundary(api, "API Service") {
+  Component(guestCtl, "GuestController", "CRUD, validate, chống trùng SĐT")
+  Component(importer, "CsvImporter", "Preview, validate, skip lỗi, thống kê")
+  Component(qrSvc, "QrService", "Sinh QR duy nhất, mapping khách mời")
+  Component(inviteSvc, "InviteService", "Sinh link token, gửi qua Gateway, log kết quả")
+  Component(rsvpCtl, "RsvpController", "Ghi nhận/cập nhật trước hạn, note đặc biệt")
+  Component(checkinSvc, "CheckinService", "Quét/ghi nhận, cảnh báo đã check-in, tìm thủ công")
+  Component(reportSvc, "ReportExporter", "CSV/XLSX, số liệu tổng hợp")
+  Component(authz, "AuthN/AuthZ", "Tổ chức, vai trò")
+  Component(audit, "AuditLog", "Ghi log thay đổi & gửi")
+}
+Rel(guestCtl, importer, "Nhập CSV")
+Rel(guestCtl, qrSvc, "Yêu cầu sinh QR")
+Rel(qrSvc, inviteSvc, "Cấp link QR")
+Rel(inviteSvc, rsvpCtl, "Liên kết trang RSVP")
+Rel(rsvpCtl, checkinSvc, "Trạng thái tham gia")
+Rel(reportSvc, guestCtl, "Đọc dữ liệu tổng hợp")
+Rel(audit, guestCtl, "Ghi log CRUD")
+Rel(audit, inviteSvc, "Ghi log gửi")

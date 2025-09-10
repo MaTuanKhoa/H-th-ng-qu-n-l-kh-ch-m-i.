@@ -1,0 +1,1092 @@
+openapi: 3.0.3
+info:
+  title: Event Invite & Check-in API
+  version: 1.0.0
+  description: REST APIs for managing guests, invitations, RSVP, QR codes, and check-in
+    for events.
+servers:
+- url: https://api.example.com
+  description: Production
+- url: http://localhost:8080
+  description: Local Dev
+tags:
+- name: Guests
+- name: Invitations
+- name: Guest Portal
+- name: RSVP
+- name: Check-in
+- name: Reports
+- name: Utils
+paths:
+  /api/guests:
+    post:
+      tags:
+      - Guests
+      summary: Create a guest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestCreateInput'
+            examples:
+              default:
+                value:
+                  fullName: Nguyen Van A
+                  title: Mr
+                  organization: ACME
+                  phone: '+84901234567'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guest'
+        '409':
+          description: Phone already exists
+    get:
+      tags:
+      - Guests
+      summary: List guests
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: org
+        in: query
+        schema:
+          type: string
+      - name: hasRsvp
+        in: query
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGuests'
+  /api/guests/{id}:
+    get:
+      tags:
+      - Guests
+      summary: Get guest by id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guest'
+        '404':
+          description: Not found
+    put:
+      tags:
+      - Guests
+      summary: Update guest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestUpdateInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guest'
+        '404':
+          description: Not found
+    delete:
+      tags:
+      - Guests
+      summary: Delete guest (if not checked-in)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: No Content
+        '409':
+          description: Already checked-in
+        '404':
+          description: Not found
+  /api/guests:import:
+    post:
+      tags:
+      - Guests
+      summary: Import guests from CSV
+      parameters:
+      - name: dryRun
+        in: query
+        schema:
+          type: boolean
+          default: true
+      - name: duplicatePolicy
+        in: query
+        schema:
+          type: string
+          enum:
+          - skip
+          - overwrite
+          - error
+          default: skip
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        '200':
+          description: Preview or import result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportGuestsResult'
+  /api/guests/{id}/qrcode:
+    post:
+      tags:
+      - Guests
+      summary: Generate or regenerate QR code
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QRCode'
+        '404':
+          description: Not found
+    get:
+      tags:
+      - Guests
+      summary: Get QR code (image or JSON)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accept
+        in: header
+        required: false
+        schema:
+          type: string
+        description: image/png or application/json
+      responses:
+        '200':
+          description: QR image or JSON
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QRCode'
+        '404':
+          description: Not found
+  /api/invitations:
+    post:
+      tags:
+      - Invitations
+      summary: Create invitations for one or more guests
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationsInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateInvitationsResult'
+  /api/invitations/{inviteId}:send:
+    post:
+      tags:
+      - Invitations
+      summary: Send invitation via email or sms
+      parameters:
+      - name: inviteId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendInvitationInput'
+      responses:
+        '200':
+          description: Send result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendInvitationResult'
+  /api/invitations/{inviteId}:
+    get:
+      tags:
+      - Invitations
+      summary: Get invitation (for landing)
+      parameters:
+      - name: inviteId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationView'
+        '410':
+          description: Expired
+        '404':
+          description: Not found
+  /api/guest/portal:
+    get:
+      tags:
+      - Guest Portal
+      summary: Get guest portal data by token
+      security:
+      - GuestTokenAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestPortal'
+        '401':
+          description: Unauthorized
+        '410':
+          description: Token expired
+  /api/guest/rsvp:
+    post:
+      tags:
+      - RSVP
+      - Guest Portal
+      summary: Create or update RSVP
+      security:
+      - GuestTokenAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RSVPInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RSVP'
+        '401':
+          description: Unauthorized
+  /api/guest/qrcode:
+    get:
+      tags:
+      - Guest Portal
+      summary: Get QR (image or JSON) if RSVP=GOING
+      security:
+      - GuestTokenAuth: []
+      responses:
+        '200':
+          description: QR image or JSON
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QRCode'
+        '404':
+          description: No QR (declined/not going)
+        '409':
+          description: Policy conflict
+  /api/rsvp/stats:
+    get:
+      tags:
+      - RSVP
+      summary: Get real-time RSVP stats
+      parameters:
+      - name: by
+        in: query
+        schema:
+          type: string
+          enum:
+          - overall
+          - org
+          - timeWindow
+          default: overall
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RSVPStats'
+  /api/rsvp/list:
+    get:
+      tags:
+      - RSVP
+      summary: List RSVPs
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - GOING
+          - DECLINED
+          - NO_RESPONSE
+      - name: org
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRSVPs'
+  /api/rsvp/export:
+    get:
+      tags:
+      - RSVP
+      summary: Export RSVP CSV
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - GOING
+          - DECLINED
+          - NO_RESPONSE
+      - name: org
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: CSV stream
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+  /api/checkin/scan:
+    post:
+      tags:
+      - Check-in
+      summary: Scan QR and check-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                qrId:
+                  type: string
+              required:
+              - qrId
+      responses:
+        '200':
+          description: Checked-in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckinResult'
+        '409':
+          description: Already checked-in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckinConflict'
+        '400':
+          description: Invalid QR
+  /api/checkin/manual:
+    post:
+      tags:
+      - Check-in
+      summary: Manual check-in by guestId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                guestId:
+                  type: string
+              required:
+              - guestId
+      responses:
+        '200':
+          description: Checked-in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckinResult'
+        '404':
+          description: Guest not found
+  /api/checkin/logs:
+    get:
+      tags:
+      - Check-in
+      summary: Check-in logs
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCheckinLogs'
+  /api/reports/overview:
+    get:
+      tags:
+      - Reports
+      summary: Overview report
+      parameters:
+      - name: range
+        in: query
+        schema:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+          default: day
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportOverview'
+  /api/reports/export:
+    get:
+      tags:
+      - Reports
+      summary: Export aggregated CSV/XLSX
+      parameters:
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+          default: csv
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: File stream
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+  /api/auth/token:exchange:
+    post:
+      tags:
+      - Utils
+      summary: Exchange invite token for short session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inviteToken:
+                  type: string
+              required:
+              - inviteToken
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  expiresIn:
+                    type: integer
+                required:
+                - accessToken
+                - expiresIn
+        '401':
+          description: Unauthorized
+        '410':
+          description: Expired
+  /api/health:
+    get:
+      tags:
+      - Utils
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  version:
+                    type: string
+components:
+  securitySchemes:
+    GuestTokenAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Guest:
+      type: object
+      properties:
+        id:
+          type: string
+        fullName:
+          type: string
+        title:
+          type: string
+          nullable: true
+        organization:
+          type: string
+          nullable: true
+        phone:
+          type: string
+        rsvpStatus:
+          type: string
+          enum:
+          - GOING
+          - DECLINED
+          - NO_RESPONSE
+          nullable: true
+        qrId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - fullName
+      - phone
+      - createdAt
+      - updatedAt
+    GuestCreateInput:
+      type: object
+      properties:
+        fullName:
+          type: string
+        title:
+          type: string
+        organization:
+          type: string
+        phone:
+          type: string
+      required:
+      - fullName
+      - phone
+    GuestUpdateInput:
+      type: object
+      properties:
+        fullName:
+          type: string
+        title:
+          type: string
+        organization:
+          type: string
+        phone:
+          type: string
+    PaginatedGuests:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Guest'
+        total:
+          type: integer
+      required:
+      - items
+      - total
+    QRCode:
+      type: object
+      properties:
+        qrId:
+          type: string
+        qrImageUrl:
+          type: string
+          format: uri
+        inviteLink:
+          type: string
+          format: uri
+      required:
+      - qrId
+    CreateInvitationsInput:
+      type: object
+      properties:
+        guestIds:
+          type: array
+          items:
+            type: string
+        expiresInHours:
+          type: integer
+          minimum: 1
+          default: 72
+        templateId:
+          type: string
+      required:
+      - guestIds
+    CreateInvitationsResult:
+      type: object
+      properties:
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvitationInfo'
+      required:
+      - invitations
+    InvitationInfo:
+      type: object
+      properties:
+        guestId:
+          type: string
+        inviteId:
+          type: string
+        inviteLink:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - guestId
+      - inviteId
+    SendInvitationInput:
+      type: object
+      properties:
+        channel:
+          type: string
+          enum:
+          - email
+          - sms
+      required:
+      - channel
+    SendInvitationResult:
+      type: object
+      properties:
+        inviteId:
+          type: string
+        channel:
+          type: string
+        status:
+          type: string
+          enum:
+          - SENT
+          - FAILED
+        sentAt:
+          type: string
+          format: date-time
+        error:
+          type: string
+      required:
+      - inviteId
+      - channel
+      - status
+    InvitationView:
+      type: object
+      properties:
+        guest:
+          $ref: '#/components/schemas/Guest'
+        event:
+          $ref: '#/components/schemas/SimpleEvent'
+        rsvpStatus:
+          type: string
+          enum:
+          - GOING
+          - DECLINED
+          - NO_RESPONSE
+        tokenExp:
+          type: string
+          format: date-time
+    SimpleEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        startAt:
+          type: string
+          format: date-time
+        location:
+          type: string
+      required:
+      - id
+      - name
+      - startAt
+    GuestPortal:
+      type: object
+      properties:
+        guest:
+          $ref: '#/components/schemas/Guest'
+        event:
+          $ref: '#/components/schemas/SimpleEvent'
+        rsvpStatus:
+          type: string
+          enum:
+          - GOING
+          - DECLINED
+          - NO_RESPONSE
+          nullable: true
+        program:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgendaItem'
+        tokenExp:
+          type: string
+          format: date-time
+    AgendaItem:
+      type: object
+      properties:
+        time:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+      required:
+      - time
+      - title
+    RSVPInput:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - GOING
+          - DECLINED
+        note:
+          type: string
+      required:
+      - status
+    RSVP:
+      type: object
+      properties:
+        guestId:
+          type: string
+        rsvpStatus:
+          type: string
+          enum:
+          - GOING
+          - DECLINED
+          - NO_RESPONSE
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - guestId
+      - rsvpStatus
+      - updatedAt
+    RSVPStats:
+      type: object
+      properties:
+        totalInvited:
+          type: integer
+        going:
+          type: integer
+        declined:
+          type: integer
+        noResponse:
+          type: integer
+        lastUpdatedAt:
+          type: string
+          format: date-time
+      required:
+      - totalInvited
+      - going
+      - declined
+      - noResponse
+      - lastUpdatedAt
+    RSVPListItem:
+      type: object
+      properties:
+        guestId:
+          type: string
+        fullName:
+          type: string
+        status:
+          type: string
+          enum:
+          - GOING
+          - DECLINED
+          - NO_RESPONSE
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - guestId
+      - fullName
+      - status
+      - updatedAt
+    PaginatedRSVPs:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RSVPListItem'
+        total:
+          type: integer
+      required:
+      - items
+      - total
+    CheckinResult:
+      type: object
+      properties:
+        guestId:
+          type: string
+        fullName:
+          type: string
+        status:
+          type: string
+          enum:
+          - CHECKED_IN
+        checkedInAt:
+          type: string
+          format: date-time
+      required:
+      - guestId
+      - status
+      - checkedInAt
+    CheckinConflict:
+      type: object
+      properties:
+        guestId:
+          type: string
+        previousCheckedInAt:
+          type: string
+          format: date-time
+      required:
+      - guestId
+      - previousCheckedInAt
+    CheckinLogItem:
+      type: object
+      properties:
+        guestId:
+          type: string
+        operator:
+          type: string
+        method:
+          type: string
+          enum:
+          - scan
+          - manual
+        at:
+          type: string
+          format: date-time
+      required:
+      - guestId
+      - operator
+      - method
+      - at
+    PaginatedCheckinLogs:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckinLogItem'
+        total:
+          type: integer
+      required:
+      - items
+      - total
+    ImportGuestsResult:
+      type: object
+      properties:
+        preview:
+          type: array
+          items:
+            $ref: '#/components/schemas/Guest'
+          nullable: true
+        valid:
+          type: integer
+        invalid:
+          type: integer
+        imported:
+          type: integer
+          nullable: true
+        failed:
+          type: integer
+          nullable: true
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+              reason:
+                type: string
+      required:
+      - valid
+      - invalid
+      - errors
+    ReportOverview:
+      type: object
+      properties:
+        invited:
+          type: integer
+        going:
+          type: integer
+        declined:
+          type: integer
+        noResponse:
+          type: integer
+        checkedIn:
+          type: integer
+        conversionRate:
+          type: number
+          format: float
+        period:
+          type: string
+      required:
+      - invited
+      - going
+      - declined
+      - noResponse
+      - checkedIn
+      - conversionRate
+      - period

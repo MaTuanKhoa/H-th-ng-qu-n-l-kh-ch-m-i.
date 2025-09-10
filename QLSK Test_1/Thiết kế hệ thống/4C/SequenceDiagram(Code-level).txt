@@ -1,0 +1,15 @@
+sequenceDiagram
+title Code-level: Luồng tạo & gửi thiệp QR
+participant ORG as Organizer Web
+participant API as API Service
+participant QR as QR/Token Service
+participant MSG as Email/SMS Gateway
+participant OBJ as Object Storage
+ORG->>API: Tạo/Sửa khách mời hợp lệ
+API->>QR: Yêu cầu sinh QR duy nhất
+QR-->>API: Trả mã QR + token
+API->>OBJ: Lưu ảnh QR
+API->>API: Tạo link thiệp mời (token, hết hạn)
+API->>MSG: Gửi thiệp (link QR)
+MSG-->>API: Trạng thái gửi thành công/thất bại
+API-->>ORG: Phản hồi + cập nhật log gửi

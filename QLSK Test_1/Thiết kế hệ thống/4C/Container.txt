@@ -1,0 +1,27 @@
+C4Container
+title Container
+Person(organizer, "Ban tổ chức")
+Person(guest, "Khách mời")
+System_Boundary(app, "Event Platform") {
+  Container(web_org, "Organizer Web", "Web UI", "CRUD khách mời, import, dashboard, báo cáo")
+  Container(web_guest, "Guest Web", "Web UI", "Thiệp mời, RSVP, hiển thị/tải QR")
+  Container(checkin, "Check-in App", "Web/Mobile", "Quét QR, tìm thủ công, check-in")
+  Container(api, "API Service", "App Server", "REST/GraphQL, nghiệp vụ")
+  ContainerDb(db, "Relational DB", "SQL", "Guests, RSVP, QR, Check-in, Logs")
+  Container(queue, "Async Worker", "Job Queue", "Gửi thiệp, xuất báo cáo, sinh QR")
+  Container(obj, "Object Storage", "Blob/CDN", "Ảnh QR, file CSV/XLSX")
+}
+System_Ext(msg, "Email/SMS Gateway", "Gửi thiệp")
+System_Ext(qrgen, "QR/Token Service", "Sinh QR/Token")
+Rel(organizer, web_org, "Sử dụng")
+Rel(guest, web_guest, "Sử dụng")
+Rel(organizer, checkin, "Vận hành check-in")
+Rel(web_org, api, "CRUD, import, dashboard")
+Rel(web_guest, api, "Xem thiệp, RSVP, tải QR")
+Rel(checkin, api, "Quét/ghi nhận check-in")
+Rel(api, db, "Đọc/ghi")
+Rel(api, queue, "Đẩy job")
+Rel(queue, msg, "Gửi thiệp, nhận kết quả")
+Rel(queue, qrgen, "Sinh QR/Token")
+Rel(queue, obj, "Lưu QR/Export")
+Rel(api, obj, "Tải/đọc QR, tải export")

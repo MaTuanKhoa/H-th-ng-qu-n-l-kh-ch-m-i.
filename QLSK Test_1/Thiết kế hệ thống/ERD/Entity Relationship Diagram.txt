@@ -1,0 +1,72 @@
+erDiagram
+  guest {
+    int id PK
+    string full_name
+    string title
+    string organization
+    string phone
+  }
+
+  qr_code {
+    int id PK
+    int guest_id FK
+    string code
+    datetime generated_at
+  }
+
+  invitation {
+    int id PK
+    int guest_id FK
+    string token
+    datetime expires_at
+    datetime created_at
+  }
+
+  invitation_send_log {
+    int id PK
+    int invitation_id FK
+    string channel
+    string status
+    datetime sent_at
+    text error_message
+  }
+
+  rsvp {
+    int id PK
+    int guest_id FK
+    string status
+    text note
+    datetime updated_at
+  }
+
+  checkin {
+    int id PK
+    int guest_id FK
+    datetime checked_in_at
+    string method
+  }
+
+  import_job {
+    int id PK
+    string file_name
+    string policy
+    datetime started_at
+    datetime finished_at
+    int success_count
+    int error_count
+  }
+
+  import_error {
+    int id PK
+    int import_job_id FK
+    int row_number
+    text error_message
+    json raw_data
+  }
+
+  guest ||--|| qr_code : "has QR"
+  guest ||--|| invitation : "has invitation"
+  invitation ||--o{ invitation_send_log : "send logs"
+  guest ||--|| rsvp : "has RSVP"
+  guest ||--o{ checkin : "check-ins"
+  import_job ||--o{ import_error : "errors"
